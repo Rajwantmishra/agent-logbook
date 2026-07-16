@@ -38,6 +38,7 @@ Repository = "https://github.com/Rajwantmishra/agent-logbook"
 [project.scripts]
 agent-logbook = "agent_logbook.server:main"
 agent-logbook-viewer = "agent_logbook.viewer:main"
+agent-logbook-init = "agent_logbook.init:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent_logbook"]

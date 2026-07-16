@@ -3,7 +3,7 @@
     "memory": {
       "type": "stdio",
       "command": "python",
-      "args": ["-m", "agent_logbook.server", "--db", ".claude/logbook.db"]
+      "args": ["-m", "agent_logbook.server", "--db", ".agent-logbook/logbook.db"]
     }
   }
 }

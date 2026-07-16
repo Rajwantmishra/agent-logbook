@@ -1,5 +1,7 @@
 # Memory protocol
-<!-- Paste this section into your project's CLAUDE.md or system instructions. -->
+<!-- Run `agent-logbook init` to install this automatically for Claude Code,
+     Cursor, or GitHub Copilot. Otherwise, paste this section into your
+     project's instructions file by hand. -->
 
 This project has a long-term memory served by the `memory` MCP server. The context window is working memory only; durable knowledge lives in the memory store. Follow this protocol:
 

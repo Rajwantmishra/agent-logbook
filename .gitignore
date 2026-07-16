@@ -9,3 +9,6 @@ build/
 .claude/*.db-wal
 .claude/*.db-shm
 .claude/settings.local.json
+.agent-logbook/*.db
+.agent-logbook/*.db-wal
+.agent-logbook/*.db-shm

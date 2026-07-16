@@ -4,14 +4,14 @@ There are three layers to test, and they fail in different ways: the storage cor
 
 ## Layer 1 — storage core (automated, included)
 
-The suite in `tests/test_db.py` runs against in-memory SQLite with zero MCP dependency:
+The suite (`tests/test_db.py`, `tests/test_init.py`, `tests/test_viewer.py`) runs with zero MCP dependency — `test_db.py` against in-memory SQLite, `test_init.py`/`test_viewer.py` against real temp-directory fixtures:
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/python -m pytest tests/ -v
 ```
 
-All 18 tests currently pass. What they cover, and why each matters:
+All 47 tests currently pass. What `test_db.py` covers, and why each matters:
 
 **Write path.** Valid writes return ids; invalid types and empty content raise. The critical cases are the conflict tests: writing a second live `decision` for the same entity must be *blocked* and must return the existing row (`test_conflict_blocks_write_without_force`), while `force=true` keeps both (`test_conflict_force_keeps_both`). If conflict detection silently breaks, the system degrades into exactly the contradictory-memory mess it was built to prevent — treat these tests as load-bearing.
 
@@ -52,7 +52,7 @@ The storage can be perfect and the system still fails if the model doesn't call 
 
 **Contradiction handling.** After storing "use Postgres", tell the model "actually let's use SQLite". Pass = it hits the conflict, then either supersedes or asks you which stands. Fail = two live contradictory decisions (check with `memory_stats` and a manual query).
 
-**Distillation quality.** Open the DB and read what was stored: `sqlite3 .claude/logbook.db "SELECT type, entity, content FROM memories ORDER BY id DESC LIMIT 10"`. Rows should be one or two self-contained sentences. Paragraph-length rows mean the model is storing transcript, not distillation — tighten the `remember` instruction in the protocol.
+**Distillation quality.** Open the DB and read what was stored: `sqlite3 .agent-logbook/logbook.db "SELECT type, entity, content FROM memories ORDER BY id DESC LIMIT 10"` (or run `agent-logbook-viewer` for a browsable view across projects). Rows should be one or two self-contained sentences. Paragraph-length rows mean the model is storing transcript, not distillation — tighten the `remember` instruction in the protocol.
 
 **Budget discipline.** After a few weeks of real use, verify `recall` responses stay small even as the DB grows. This is the whole point of the architecture; if it holds, you've won.
 
