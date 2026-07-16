@@ -270,6 +270,15 @@ def recall(
     return selected
 
 
+def all_live(conn: sqlite3.Connection) -> list[Memory]:
+    """All live (non-superseded, non-dropped) memories, newest first."""
+    rows = conn.execute(
+        """SELECT * FROM memories WHERE superseded_by IS NULL AND status != 'dropped'
+           ORDER BY created_at DESC"""
+    ).fetchall()
+    return [_row_to_memory(r) for r in rows]
+
+
 def list_open(conn: sqlite3.Connection, type: Optional[str] = None) -> list[Memory]:
     """Open tasks and questions (or any one type), newest first."""
     if type:

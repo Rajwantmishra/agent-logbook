@@ -211,6 +211,21 @@ def test_stats_metrics_empty_db_safe(conn):
     assert s["savings_ratio"] is None
 
 
+def test_all_live_excludes_superseded_and_dropped(conn):
+    r = memdb.remember(conn, "fact", "v1", entity="thing")
+    memdb.supersede(conn, r.id, "v2")
+    r2 = memdb.remember(conn, "note", "temp note")
+    memdb.set_status(conn, r2.id, "dropped")
+    memdb.remember(conn, "decision", "kept decision", entity="keeper")
+
+    live = memdb.all_live(conn)
+    contents = [m.content for m in live]
+    assert "v2" in contents
+    assert "v1" not in contents
+    assert "temp note" not in contents
+    assert "kept decision" in contents
+
+
 def test_metrics_table_migration_safety(tmp_path):
     """A pre-existing DB created before the metrics table existed must still
     open cleanly (IF NOT EXISTS schema is applied on every connect)."""
