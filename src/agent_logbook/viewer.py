@@ -28,11 +28,14 @@ METRIC_LABELS = [
 
 def discover_dbs(paths: list[str], search_dir: str | None) -> dict[str, str]:
     """Map a project label to a db file path, from explicit paths and/or a
-    directory to search for .claude/logbook.db (and legacy memory.db)."""
+    directory to search for known db locations: .agent-logbook/logbook.db
+    (the current default, used by init for Cursor/Copilot and any new Claude
+    Code setup), plus the older .claude/logbook.db and .claude/memory.db
+    conventions still in use by existing projects."""
     found: dict[str, str] = {}
 
     def label_for(db_path: Path) -> str:
-        if db_path.parent.name == ".claude":
+        if db_path.parent.name in (".claude", ".agent-logbook"):
             return db_path.parent.parent.name
         return db_path.stem
 
@@ -42,10 +45,9 @@ def discover_dbs(paths: list[str], search_dir: str | None) -> dict[str, str]:
 
     if search_dir:
         root = Path(search_dir)
-        for db_path in sorted(root.glob("**/.claude/logbook.db")):
-            found[label_for(db_path)] = str(db_path)
-        for db_path in sorted(root.glob("**/.claude/memory.db")):
-            found.setdefault(label_for(db_path), str(db_path))
+        for pattern in ("**/.agent-logbook/logbook.db", "**/.claude/logbook.db", "**/.claude/memory.db"):
+            for db_path in sorted(root.glob(pattern)):
+                found.setdefault(label_for(db_path), str(db_path))
 
     return found
 

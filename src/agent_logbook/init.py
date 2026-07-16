@@ -21,11 +21,14 @@ MARKER_END = "<!-- agent-logbook:memory-protocol:end -->"
 DEFAULT_DB_PATH = ".agent-logbook/logbook.db"
 SERVER_ARGS = ["-m", "agent_logbook.server", "--db", DEFAULT_DB_PATH]
 
-# (relative config path, top-level key the server list lives under)
+# (relative config path, top-level key the server list lives under, whether
+# to include a "type": "stdio" field — Claude Code and VS Code/Copilot's
+# documented examples include it; Cursor's documented example does not, so
+# we match each tool's own convention rather than assuming they're uniform)
 MCP_CONFIG = {
-    "claude": (".mcp.json", "mcpServers"),
-    "cursor": (".cursor/mcp.json", "mcpServers"),
-    "copilot": (".vscode/mcp.json", "servers"),
+    "claude": (".mcp.json", "mcpServers", True),
+    "cursor": (".cursor/mcp.json", "mcpServers", False),
+    "copilot": (".vscode/mcp.json", "servers", True),
 }
 
 
@@ -97,7 +100,7 @@ def write_instructions(tool: str, root: Path, dry_run: bool) -> str:
 def write_mcp_config(tool: str, root: Path, dry_run: bool) -> str:
     """Merge a 'memory' server entry into the tool's MCP config file,
     preserving any other servers already registered there."""
-    rel_path, key = MCP_CONFIG[tool]
+    rel_path, key, include_type = MCP_CONFIG[tool]
     path = root / rel_path
 
     existing: dict = {}
@@ -113,7 +116,10 @@ def write_mcp_config(tool: str, root: Path, dry_run: bool) -> str:
     if dry_run:
         return f"{path}: would add 'memory' server under \"{key}\""
 
-    servers["memory"] = {"type": "stdio", "command": "python", "args": SERVER_ARGS}
+    entry = {"command": "python", "args": SERVER_ARGS}
+    if include_type:
+        entry = {"type": "stdio", **entry}
+    servers["memory"] = entry
     existing[key] = servers
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")

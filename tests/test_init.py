@@ -95,6 +95,22 @@ def test_write_mcp_config_copilot_uses_servers_key(tmp_path):
     assert "servers" in data
     assert "mcpServers" not in data
     assert data["servers"]["memory"]["args"] == agent_init.SERVER_ARGS
+    assert data["servers"]["memory"]["type"] == "stdio"
+
+
+def test_write_mcp_config_claude_and_copilot_include_type_stdio(tmp_path):
+    agent_init.write_mcp_config("claude", tmp_path, dry_run=False)
+    data = json.loads((tmp_path / ".mcp.json").read_text(encoding="utf-8"))
+    assert data["mcpServers"]["memory"]["type"] == "stdio"
+
+
+def test_write_mcp_config_cursor_omits_type_field(tmp_path):
+    # Cursor's documented mcp.json example has no "type" key - match it exactly
+    # rather than assuming all three tools share one shape.
+    agent_init.write_mcp_config("cursor", tmp_path, dry_run=False)
+    data = json.loads((tmp_path / ".cursor" / "mcp.json").read_text(encoding="utf-8"))
+    assert "type" not in data["mcpServers"]["memory"]
+    assert data["mcpServers"]["memory"]["command"] == "python"
 
 
 def test_write_mcp_config_preserves_existing_servers(tmp_path):

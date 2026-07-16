@@ -27,6 +27,26 @@ def test_discover_dbs_via_dir(tmp_path):
     assert set(found.keys()) == {"proj-a", "proj-b"}
 
 
+def test_discover_dbs_finds_new_default_agent_logbook_path(tmp_path):
+    db_path = tmp_path / "proj-c" / ".agent-logbook" / "logbook.db"
+    db_path.parent.mkdir(parents=True)
+    memdb.connect(str(db_path)).close()
+    found = viewer.discover_dbs([], str(tmp_path))
+    assert found == {"proj-c": str(db_path)}
+
+
+def test_discover_dbs_agent_logbook_path_wins_over_legacy_claude_path(tmp_path):
+    # If a project somehow has both, the current-convention path should win.
+    new_path = tmp_path / "proj-d" / ".agent-logbook" / "logbook.db"
+    new_path.parent.mkdir(parents=True)
+    memdb.connect(str(new_path)).close()
+    old_path = tmp_path / "proj-d" / ".claude" / "logbook.db"
+    old_path.parent.mkdir(parents=True)
+    memdb.connect(str(old_path)).close()
+    found = viewer.discover_dbs([], str(tmp_path))
+    assert found == {"proj-d": str(new_path)}
+
+
 def test_collect_returns_stats_and_memories(tmp_path):
     db_path = _make_db(tmp_path, "proj-a", [("decision", "use sqlite", "db-choice")])
     data = viewer.collect(str(db_path))
