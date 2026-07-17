@@ -46,6 +46,20 @@ supersession) lives in the server, not the prompt, any MCP-compatible client
 gets the same guarantees — the three above are just the ones `init` knows how
 to wire up automatically today.
 
+## The seven tools, in plain terms
+
+`agent-logbook` exposes seven MCP tools. Your assistant calls these itself — you never type them — but here's what each one actually does, since the names alone don't tell the whole story:
+
+| Tool | In plain terms | Example |
+|---|---|---|
+| `recall(query)` | "What do we already know about this?" Ranked, budget-capped retrieval — it never returns more than a fixed token budget, no matter how much history exists. | `recall("auth token expiry")` → finds *"Auth tokens are JWT, 15 minute expiry, refreshed via httpOnly cookie."* |
+| `remember(type, content, entity)` | "Write this down." Saves one distilled fact or decision. If a live memory already exists for the same `entity`, it refuses to write and hands back the conflict instead of silently overwriting. | `remember("fact", "Auth tokens are JWT, 15 minute expiry", entity="auth")` → `{"written": true, "id": 2}` |
+| `supersede(old_id, new_content)` | "That decision changed — replace it, but keep the history." Nothing is deleted; the old row is marked superseded and linked to the new one. | `supersede(1, "Switched the stack to Django after all")` → old entry hidden from recall, new one becomes the live version, both still visible in `memory_history` |
+| `list_open(type)` | "What's still unresolved?" Lists open tasks and questions. | `list_open()` → `[{"type": "task", "content": "Add rate limiting to /login"}]` |
+| `set_status(memory_id, status)` | "Mark this done" (or `dropped`, or reopen it with `open`). | `set_status(5, "done")` |
+| `memory_history(memory_id)` | "How did we get here?" Walks a memory's full supersession chain, oldest to newest. | `memory_history(1)` → `["Use Postgres for the main store", "Use SQLite (simpler ops)"]` |
+| `memory_stats()` | A health check, plus the savings numbers this whole project is about: how many memories exist, how many recalls have happened, and the `savings_ratio` — roughly how many raw reads a budgeted recall is saving you. | `memory_stats()` → `{"total": 3, "live": 2, "recall_count": 2, "savings_ratio": 2.0, ...}` |
+
 ## Explore what's stored
 
 ```bash
